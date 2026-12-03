@@ -178,13 +178,13 @@ fun NewsScreen(
                             }
                         }
                         Text(
-                            text = "Avisos Diarios de Nuevas Monedas de 2€",
+                            text = "Novedades de monedas de 2€",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color.White
                         )
                         Text(
-                            text = "Boletín diario del BCE, FNMT y Cecas Oficiales de la Eurozona",
+                            text = "Noticias incluidas en la aplicación",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.85f)
                         )
@@ -216,7 +216,7 @@ fun NewsScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Sincronización Diaria Activa",
+                                    text = "Noticias numismáticas",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -234,9 +234,9 @@ fun NewsScreen(
                                 coroutineScope.launch {
                                     val count = repository.checkAndRefreshDailyNews(context)
                                     syncMessage = when {
-                                        count < 0 -> "Sin conexión a Internet: No se pueden descargar las últimas noticias numismáticas."
-                                        count > 0 -> "¡Se han encontrado $count nuevas noticias de 2€ hoy!"
-                                        else -> "Catálogo de noticias al día. No hay más emisiones hoy."
+                                        count < 0 -> "Sin conexión a Internet. Las noticias guardadas siguen disponibles."
+                                        count > 0 -> "Se han añadido $count noticias de 2€."
+                                        else -> "Ya se muestran todas las noticias disponibles."
                                     }
                                 }
                             },
@@ -256,7 +256,7 @@ fun NewsScreen(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "Buscando...",
+                                        text = "Actualizando...",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = Color.White,
                                         fontWeight = FontWeight.Bold

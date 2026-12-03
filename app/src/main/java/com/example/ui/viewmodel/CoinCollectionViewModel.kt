@@ -1,9 +1,11 @@
 package com.example.data.viewmodel
 
 import android.app.Application
-import android.net.Uri
+import android.content.Context
+import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import com.example.data.db.AppDatabase
 import com.example.data.db.CoinCollectionEntity
 import com.example.data.db.CustomCatalogCoinEntity
@@ -14,12 +16,14 @@ import com.example.data.model.CoinItemUiState
 import com.example.data.model.CollectionStatus
 import com.example.data.model.EuroCountry
 import com.example.data.repository.EuroCatalogRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class CountryProgress(
     val country: EuroCountry,
@@ -102,7 +106,7 @@ class CoinCollectionViewModel(application: Application) : AndroidViewModel(appli
         val ownedItems = items.filter { it.status == CollectionStatus.OWNED }
         val ownedCount = ownedItems.size
         val wishlistCount = items.count { it.status == CollectionStatus.WISHLIST }
-        val missingCount = totalCount - ownedCount
+        val missingCount = items.count { it.status == CollectionStatus.MISSING }
         val totalValue = ownedItems.sumOf { (if (it.quantity > 0) it.quantity else 1) * it.catalogCoin.denomination.faceValue }
         val pct = if (totalCount > 0) (ownedCount.toFloat() / totalCount.toFloat()) * 100f else 0f
 
@@ -158,7 +162,7 @@ class CoinCollectionViewModel(application: Application) : AndroidViewModel(appli
                     coin.description.contains(query, ignoreCase = true)
 
             val matchesCountry = countryCode == null || coin.countryCode.equals(countryCode, ignoreCase = true)
-            val matchesYear = year == null || coin.year == year || (query.isNotBlank() && query.contains(coin.year.toString()))
+            val matchesYear = year == null || coin.year == year
             val matchesStatus = statusFilter == null || item.status == statusFilter
 
             val matchesType = when (typeFilter) {
@@ -187,46 +191,50 @@ class CoinCollectionViewModel(application: Application) : AndroidViewModel(appli
 
     fun toggleCoinStatus(coinCatalogId: String) {
         viewModelScope.launch {
-            val currentItem = allCoinItemsState.value.find { it.catalogCoin.id == coinCatalogId }
-            val nextStatus = when (currentItem?.status) {
-                CollectionStatus.MISSING -> CollectionStatus.OWNED
-                CollectionStatus.OWNED -> CollectionStatus.WISHLIST
-                CollectionStatus.WISHLIST -> CollectionStatus.MISSING
-                null -> CollectionStatus.OWNED
-            }
+            db.withTransaction {
+                val currentItem = coinDao.getUserCoinById(coinCatalogId)
+                val nextStatus = when (currentItem?.status) {
+                    CollectionStatus.MISSING.name -> CollectionStatus.OWNED
+                    CollectionStatus.OWNED.name -> CollectionStatus.WISHLIST
+                    CollectionStatus.WISHLIST.name -> CollectionStatus.MISSING
+                    else -> CollectionStatus.OWNED
+                }
 
-            val qty = if (nextStatus == CollectionStatus.OWNED) {
-                if (currentItem?.quantity ?: 0 > 0) currentItem?.quantity ?: 1 else 1
-            } else 0
+                val qty = if (nextStatus == CollectionStatus.OWNED) {
+                    if (currentItem?.quantity ?: 0 > 0) currentItem?.quantity ?: 1 else 1
+                } else 0
 
-            coinDao.upsertCoinStatus(
-                CoinCollectionEntity(
-                    coinCatalogId = coinCatalogId,
-                    status = nextStatus.name,
-                    quantity = qty,
-                    grade = currentItem?.grade?.name ?: CoinGrade.CIRC.name,
-                    notes = currentItem?.notes ?: ""
+                coinDao.upsertCoinStatus(
+                    CoinCollectionEntity(
+                        coinCatalogId = coinCatalogId,
+                        status = nextStatus.name,
+                        quantity = qty,
+                        grade = currentItem?.grade ?: CoinGrade.CIRC.name,
+                        notes = currentItem?.notes ?: ""
+                    )
                 )
-            )
+            }
         }
     }
 
     fun setCoinStatusDirect(coinCatalogId: String, status: CollectionStatus) {
         viewModelScope.launch {
-            val currentItem = allCoinItemsState.value.find { it.catalogCoin.id == coinCatalogId }
-            val qty = if (status == CollectionStatus.OWNED) {
-                if ((currentItem?.quantity ?: 0) > 0) currentItem?.quantity ?: 1 else 1
-            } else 0
+            db.withTransaction {
+                val currentItem = coinDao.getUserCoinById(coinCatalogId)
+                val qty = if (status == CollectionStatus.OWNED) {
+                    if ((currentItem?.quantity ?: 0) > 0) currentItem?.quantity ?: 1 else 1
+                } else 0
 
-            coinDao.upsertCoinStatus(
-                CoinCollectionEntity(
-                    coinCatalogId = coinCatalogId,
-                    status = status.name,
-                    quantity = qty,
-                    grade = currentItem?.grade?.name ?: CoinGrade.CIRC.name,
-                    notes = currentItem?.notes ?: ""
+                coinDao.upsertCoinStatus(
+                    CoinCollectionEntity(
+                        coinCatalogId = coinCatalogId,
+                        status = status.name,
+                        quantity = qty,
+                        grade = currentItem?.grade ?: CoinGrade.CIRC.name,
+                        notes = currentItem?.notes ?: ""
+                    )
                 )
-            )
+            }
         }
     }
 
@@ -276,7 +284,7 @@ class CoinCollectionViewModel(application: Application) : AndroidViewModel(appli
                 CoinCollectionEntity(
                     coinCatalogId = coinCatalogId,
                     status = status.name,
-                    quantity = quantity,
+                    quantity = if (status == CollectionStatus.OWNED) quantity.coerceAtLeast(1) else 0,
                     grade = grade.name,
                     notes = notes
                 )
@@ -313,76 +321,74 @@ class CoinCollectionViewModel(application: Application) : AndroidViewModel(appli
 
     fun updateOfficialCatalog(onComplete: (com.example.data.model.CatalogUpdateResult) -> Unit = {}) {
         viewModelScope.launch {
-            isUpdatingCatalog.value = true
-            catalogUpdateMessage.value = "Verificando conexión con el servidor del Banco Central Europeo (BCE)..."
-            kotlinx.coroutines.delay(600)
+            if (!isUpdatingCatalog.compareAndSet(false, true)) return@launch
+            try {
+                catalogUpdateMessage.value = "Comprobando la conexión a Internet..."
+                kotlinx.coroutines.delay(600)
 
-            val context = getApplication<Application>().applicationContext
-            val result = repository.updateOfficialEuroCatalog(context)
+                val context = getApplication<Application>().applicationContext
+                val result = repository.updateOfficialEuroCatalog(context)
 
-            if (!result.isSuccess) {
+                if (!result.isSuccess) {
+                    catalogUpdateResult.value = result
+                    catalogUpdateMessage.value = result.errorMessage ?: "Sin conexión a Internet. Activa tu Wi-Fi o datos para actualizar."
+                    onComplete(result)
+                    return@launch
+                }
+
+                catalogUpdateMessage.value = "Buscando imágenes de monedas en Numista..."
+                kotlinx.coroutines.delay(600)
+
+                val currentCoins = filteredCoinItems.value.map { it.catalogCoin }
+                com.example.data.repository.NumistaRepository.preFetchImagesForCoins(currentCoins)
+
                 catalogUpdateResult.value = result
-                catalogUpdateMessage.value = result.errorMessage ?: "Sin conexión a Internet. Activa tu Wi-Fi o datos para actualizar."
-                isUpdatingCatalog.value = false
+                if (result.addedCount > 0 || result.removedCount > 0) {
+                    catalogUpdateMessage.value = "Catálogo actualizado. +${result.addedCount} incorporaciones, -${result.removedCount} retiradas."
+                } else {
+                    catalogUpdateMessage.value = "La comprobación no registró cambios en el catálogo."
+                }
+
                 onComplete(result)
-                return@launch
+            } finally {
+                isUpdatingCatalog.value = false
             }
-
-            catalogUpdateMessage.value = "Sincronizando catálogo con la base oficial de la Eurozona y Numista..."
-            kotlinx.coroutines.delay(600)
-
-            val currentCoins = filteredCoinItems.value.map { it.catalogCoin }
-            com.example.data.repository.NumistaRepository.preFetchImagesForCoins(currentCoins)
-
-            catalogUpdateResult.value = result
-            if (result.addedCount > 0 || result.removedCount > 0) {
-                catalogUpdateMessage.value = "¡Catálogo e imágenes de Numista actualizadas! +${result.addedCount} confirmadas, -${result.removedCount} retiradas."
-            } else {
-                catalogUpdateMessage.value = "Imágenes de Numista comprobadas. El catálogo se encuentra al día."
-            }
-
-            isUpdatingCatalog.value = false
-            onComplete(result)
         }
     }
 
-    fun exportExcel(context: android.content.Context, countryNameFilter: String? = null): Uri? {
-        val itemsToExport = if (countryNameFilter != null) {
-            allCoinItemsState.value.filter { it.catalogCoin.countryName.equals(countryNameFilter, ignoreCase = true) }
-        } else {
-            allCoinItemsState.value
+    fun exportExcel(context: Context, countryNameFilter: String? = null) {
+        val items = allCoinItemsState.value.filter {
+            countryNameFilter == null || it.catalogCoin.countryName.equals(countryNameFilter, ignoreCase = true)
         }
-
-        val uri = ExcelExporter.exportCollectionToXlsx(context, itemsToExport, countryNameFilter)
-        if (uri != null) {
-            ExcelExporter.shareExportedFile(context, uri, isXlsx = true)
-        }
-        return uri
+        shareExcel(context, items, countryNameFilter)
     }
 
     fun exportExcelCustom(
-        context: android.content.Context,
+        context: Context,
         statusFilter: CollectionStatus? = null,
         commemorativeOnly: Boolean = false,
         countryCodeFilter: String? = null,
         labelTitle: String? = null
-    ): Uri? {
-        var items = allCoinItemsState.value
+    ) {
+        val items = allCoinItemsState.value.filter {
+            (statusFilter == null || it.status == statusFilter) &&
+                (!commemorativeOnly || it.catalogCoin.isCommemorative) &&
+                (countryCodeFilter == null || it.catalogCoin.countryCode.equals(countryCodeFilter, ignoreCase = true))
+        }
+        shareExcel(context, items, labelTitle)
+    }
 
-        if (statusFilter != null) {
-            items = items.filter { it.status == statusFilter }
+    private fun shareExcel(context: Context, items: List<CoinItemUiState>, labelTitle: String?) {
+        val appContext = context.applicationContext
+        viewModelScope.launch {
+            val uri = withContext(Dispatchers.IO) {
+                ExcelExporter.exportCollectionToXlsx(appContext, items, labelTitle)
+            }
+            if (uri == null) {
+                Toast.makeText(appContext, "No se pudo exportar la colección.", Toast.LENGTH_SHORT).show()
+            } else {
+                ExcelExporter.shareExportedFile(appContext, uri, isXlsx = true)
+            }
         }
-        if (commemorativeOnly) {
-            items = items.filter { it.catalogCoin.isCommemorative }
-        }
-        if (countryCodeFilter != null) {
-            items = items.filter { it.catalogCoin.countryCode.equals(countryCodeFilter, ignoreCase = true) }
-        }
-
-        val uri = ExcelExporter.exportCollectionToXlsx(context, items, labelTitle)
-        if (uri != null) {
-            ExcelExporter.shareExportedFile(context, uri, isXlsx = true)
-        }
-        return uri
     }
 }

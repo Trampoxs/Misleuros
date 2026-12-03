@@ -122,7 +122,7 @@ fun ExportScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Base de datos numismática del Banco Central Europeo (BCE)",
+                            text = "Catálogo incluido en la app y novedades de Numista",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -144,7 +144,7 @@ fun ExportScreen(
                             } else if (res.addedCount > 0 || res.removedCount > 0) {
                                 "¡Catálogo actualizado! +${res.addedCount} confirmadas, -${res.removedCount} canceladas."
                             } else {
-                                "No se ha producido ningún cambio. El catálogo oficial del BCE ya se encuentra al día."
+                                "La comprobación no registró cambios en el catálogo."
                             }
                             Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
                         }
@@ -167,7 +167,7 @@ fun ExportScreen(
                             strokeWidth = 2.dp
                         )
                         Spacer(modifier = Modifier.width(10.dp))
-                        Text("Consultando base de datos del BCE...", fontWeight = FontWeight.Bold)
+                        Text("Comprobando el catálogo...", fontWeight = FontWeight.Bold)
                     } else {
                         Icon(Icons.Filled.CloudDownload, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
@@ -288,7 +288,7 @@ fun ExportScreen(
                                             modifier = Modifier.size(24.dp)
                                         )
                                         Text(
-                                            text = "Tu catálogo se encuentra completamente al día con las últimas publicaciones oficiales del BCE. No se han detectado nuevas emisiones ni cancelaciones pendientes.",
+                                            text = "La última comprobación no registró nuevas incorporaciones ni retiradas.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

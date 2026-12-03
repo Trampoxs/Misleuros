@@ -9,6 +9,7 @@ import com.example.data.model.CatalogCoin
 import com.example.data.model.CoinDenomination
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -20,6 +21,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 object NumistaRepository {
     private const val TAG = "NumistaRepository"
+    private val twoEuroTitle = Regex("""\b2\s*(?:euros?\b|€)""", RegexOption.IGNORE_CASE)
     private const val BASE_URL = "https://api.numista.com/"
 
     private val memoryCache = ConcurrentHashMap<String, String>()
@@ -38,24 +40,17 @@ object NumistaRepository {
             .create(NumistaApiService::class.java)
     }
 
-    fun getApiKey(): String {
-        return try {
-            val keyFromBuildConfig = BuildConfig.NUMISTA_API_KEY
-            if (keyFromBuildConfig.isNotBlank() && keyFromBuildConfig != "NUMISTA_API_KEY_DEFAULT_VALUE") {
-                keyFromBuildConfig
-            } else {
-                "Hboy5SmSc4YrErCxmKupucIUGAqSRbSjuZ3A5Rv"
-            }
-        } catch (e: Throwable) {
-            "Hboy5SmSc4YrErCxmKupucIUGAqSRbSjuZ3A5Rv"
-        }
-    }
+    fun getApiKey(): String = BuildConfig.NUMISTA_API_KEY.trim()
+        .takeUnless { it == "NUMISTA_API_KEY_DEFAULT_VALUE" }.orEmpty()
 
     suspend fun fetchCoinObverseImage(coin: CatalogCoin): String? = withContext(Dispatchers.IO) {
         val official = com.example.ui.components.OfficialEuroCoinImageProvider.getImageUrl(coin)
         if (official.isNotBlank()) {
             return@withContext official
         }
+
+        val key = getApiKey()
+        if (key.isEmpty()) return@withContext null
 
         val cacheKey = "${coin.countryCode}_${coin.year}_${coin.title.trim()}"
         memoryCache[cacheKey]?.let { cached ->
@@ -70,7 +65,6 @@ object NumistaRepository {
 
         val deferred = async {
             try {
-                val key = getApiKey()
                 val keywords = extractCleanKeywords(coin.title)
                 val countryName = getEnglishCountryName(coin.countryCode, coin.countryName)
                 val denomStr = getDenominationString(coin.denomination)
@@ -95,6 +89,8 @@ object NumistaRepository {
                     Log.d(TAG, "Searching Numista API with query: '$query' for coin '${coin.title}'")
                     val response = try {
                         apiService.searchTypes(apiKey = key, query = query)
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         null
                     }
@@ -130,6 +126,8 @@ object NumistaRepository {
                 } else {
                     Log.w(TAG, "No reliable Numista match for '${coin.title}' (Best score: $bestScore)")
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Error fetching from Numista API for coin: ${coin.title}", e)
             }
@@ -376,7 +374,8 @@ object NumistaRepository {
         countries: List<com.example.data.model.EuroCountry>,
         fromYear: Int,
         toYear: Int,
-        existingTitleKeys: Set<String>
+        existingTitleKeys: Set<String>,
+        existingIds: Set<String>
     ): List<CatalogCoin> = withContext(Dispatchers.IO) {
         val key = getApiKey()
         if (key.isBlank()) {
@@ -385,7 +384,8 @@ object NumistaRepository {
         }
 
         val found = mutableListOf<CatalogCoin>()
-        val seenInThisRun = mutableSetOf<String>()
+        val seenTitleKeys = existingTitleKeys.toMutableSet()
+        val seenIds = existingIds.toMutableSet()
 
         for (country in countries) {
             val countryName = getEnglishCountryName(country.code, country.name)
@@ -399,11 +399,15 @@ object NumistaRepository {
                         val title = type.title?.trim() ?: continue
                         if (!isIssuerMatch(type.issuer, country.code)) continue
 
-                        val normalizedKey = "${country.code.uppercase()}_${yr}_${
-                            title.lowercase().replace(Regex("[^a-z0-9]+"), "")
-                        }"
-                        if (normalizedKey in existingTitleKeys || normalizedKey in seenInThisRun) continue
-                        seenInThisRun.add(normalizedKey)
+                        val typeYear = type.min_year ?: type.max_year ?: continue
+                        if (typeYear != yr || (type.max_year ?: typeYear) != typeYear) continue
+                        if (!twoEuroTitle.containsMatchIn(title)) continue
+
+                        val id = "numista_${type.id ?: continue}"
+                        val titleKey = "${country.code.uppercase()}_${typeYear}_${normalizeCatalogTitle(title)}"
+                        if (id in seenIds || titleKey in seenTitleKeys) continue
+                        seenIds.add(id)
+                        seenTitleKeys.add(titleKey)
 
                         var imageUrl = type.obverse_thumbnail
                         if (!imageUrl.isNullOrBlank() && imageUrl.startsWith("/")) {
@@ -412,7 +416,7 @@ object NumistaRepository {
 
                         found.add(
                             CatalogCoin(
-                                id = "numista_${type.id ?: normalizedKey}",
+                                id = id,
                                 countryCode = country.code,
                                 countryName = country.name,
                                 year = yr,
@@ -426,6 +430,8 @@ object NumistaRepository {
                             )
                         )
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Error buscando en Numista ${country.code} $yr", e)
                 }

@@ -210,45 +210,47 @@ class NumismaticNewsRepository {
     }
 
     suspend fun checkAndRefreshDailyNews(context: Context? = null): Int {
-        _isRefreshingFlow.value = true
-        delay(800)
+        if (!_isRefreshingFlow.compareAndSet(false, true)) return 0
+        try {
+            delay(800)
 
-        if (context != null && !isNetworkAvailable(context)) {
-            _isRefreshingFlow.value = false
-            return -1
-        }
-
-        var newArticlesCount = 0
-        val currentIds = _newsFlow.value.map { it.id }.toSet()
-
-        for (item in availableLateBreakingNews) {
-            if (!currentIds.contains(item.id)) {
-                initialNewsList.add(0, item)
-                newArticlesCount++
+            if (context != null && !isNetworkAvailable(context)) {
+                return -1
             }
+
+            var newArticlesCount = 0
+            val currentIds = _newsFlow.value.map { it.id }.toSet()
+
+            for (item in availableLateBreakingNews) {
+                if (!currentIds.contains(item.id)) {
+                    initialNewsList.add(0, item)
+                    newArticlesCount++
+                }
+            }
+
+            _newsFlow.value = initialNewsList.toList()
+            _lastSyncFlow.value = getTodayDateString()
+
+            // Fetch / update Numista API obverse images for news coins
+            val newsCoins = initialNewsList.map { news ->
+                com.example.data.model.CatalogCoin(
+                    id = news.id,
+                    countryCode = news.countryCode,
+                    countryName = news.countryName,
+                    year = news.year,
+                    denomination = com.example.data.model.CoinDenomination.EURO_2_COMMEMORATIVE,
+                    title = news.title,
+                    description = news.summary,
+                    isCommemorative = true,
+                    imageUrl = news.imageUrl
+                )
+            }
+            NumistaRepository.preFetchImagesForCoins(newsCoins)
+
+
+            return newArticlesCount
+        } finally {
+            _isRefreshingFlow.value = false
         }
-
-        _newsFlow.value = initialNewsList.toList()
-        _lastSyncFlow.value = getTodayDateString()
-
-        // Fetch / update Numista API obverse images for news coins
-        val newsCoins = initialNewsList.map { news ->
-            com.example.data.model.CatalogCoin(
-                id = news.id,
-                countryCode = news.countryCode,
-                countryName = news.countryName,
-                year = news.year,
-                denomination = com.example.data.model.CoinDenomination.EURO_2_COMMEMORATIVE,
-                title = news.title,
-                description = news.summary,
-                isCommemorative = true,
-                imageUrl = news.imageUrl
-            )
-        }
-        NumistaRepository.preFetchImagesForCoins(newsCoins)
-
-        _isRefreshingFlow.value = false
-
-        return newArticlesCount
     }
 }

@@ -22,26 +22,34 @@ object ExcelExporter {
         items: List<CoinItemUiState>,
         labelTitle: String? = null
     ): Uri? {
-        try {
-            val exportDir = File(context.cacheDir, "exports")
-            if (!exportDir.exists()) {
-                exportDir.mkdirs()
-            }
+        return try {
+            val file = writeCollectionToXlsx(File(context.cacheDir, "exports"), items, labelTitle)
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
 
-            val sanitizedLabel = if (!labelTitle.isNullOrBlank()) {
-                labelTitle.lowercase().replace(" ", "_").replace("[^a-z0-9_]".toRegex(), "")
-            } else {
-                "coleccion_completa"
-            }
-            val fileName = "mis_euros_${sanitizedLabel}.xlsx"
-            val file = File(exportDir, fileName)
+    internal fun writeCollectionToXlsx(
+        exportDir: File,
+        items: List<CoinItemUiState>,
+        labelTitle: String?
+    ): File {
+        exportDir.mkdirs()
+        val sanitizedLabel = if (!labelTitle.isNullOrBlank()) {
+            labelTitle.lowercase().replace(" ", "_").replace("[^a-z0-9_]".toRegex(), "")
+        } else {
+            "coleccion_completa"
+        }
+        val file = File.createTempFile("mis_euros_${sanitizedLabel}_", ".xlsx", exportDir)
 
-            FileOutputStream(file).use { fos ->
-                ZipOutputStream(fos).use { zip ->
-                    // 1. [Content_Types].xml
-                    zip.putNextEntry(ZipEntry("[Content_Types].xml"))
-                    zip.write(
-                        """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+        FileOutputStream(file).use { fos ->
+            ZipOutputStream(fos).use { zip ->
+                // 1. [Content_Types].xml
+                zip.putNextEntry(ZipEntry("[Content_Types].xml"))
+                zip.write(
+                    """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
@@ -49,144 +57,135 @@ object ExcelExporter {
   <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
   <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
 </Types>""".trimIndent().toByteArray(StandardCharsets.UTF_8)
-                    )
-                    zip.closeEntry()
+                )
+                zip.closeEntry()
 
-                    // 2. _rels/.rels
-                    zip.putNextEntry(ZipEntry("_rels/.rels"))
-                    zip.write(
-                        """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+                // 2. _rels/.rels
+                zip.putNextEntry(ZipEntry("_rels/.rels"))
+                zip.write(
+                    """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
 </Relationships>""".trimIndent().toByteArray(StandardCharsets.UTF_8)
-                    )
-                    zip.closeEntry()
+                )
+                zip.closeEntry()
 
-                    // 3. xl/_rels/workbook.xml.rels
-                    zip.putNextEntry(ZipEntry("xl/_rels/workbook.xml.rels"))
-                    zip.write(
-                        """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+                // 3. xl/_rels/workbook.xml.rels
+                zip.putNextEntry(ZipEntry("xl/_rels/workbook.xml.rels"))
+                zip.write(
+                    """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
   <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
 </Relationships>""".trimIndent().toByteArray(StandardCharsets.UTF_8)
-                    )
-                    zip.closeEntry()
+                )
+                zip.closeEntry()
 
-                    // 4. xl/workbook.xml
-                    zip.putNextEntry(ZipEntry("xl/workbook.xml"))
-                    zip.write(
-                        """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+                // 4. xl/workbook.xml
+                zip.putNextEntry(ZipEntry("xl/workbook.xml"))
+                zip.write(
+                    """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <sheets>
-    <sheet name="Colección de Monedas" sheetId="1" r:id="rId1"/>
+<sheet name="Colección de Monedas" sheetId="1" r:id="rId1"/>
   </sheets>
 </workbook>""".trimIndent().toByteArray(StandardCharsets.UTF_8)
-                    )
-                    zip.closeEntry()
+                )
+                zip.closeEntry()
 
-                    // 5. xl/styles.xml
-                    zip.putNextEntry(ZipEntry("xl/styles.xml"))
-                    zip.write(
-                        """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+                // 5. xl/styles.xml
+                zip.putNextEntry(ZipEntry("xl/styles.xml"))
+                zip.write(
+                    """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
   <fonts count="2">
-    <font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>
-    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font>
+<font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>
+<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font>
   </fonts>
   <fills count="3">
-    <fill><patternFill fillType="none"/></fill>
-    <fill><patternFill fillType="gray125"/></fill>
-    <fill><patternFill fillType="solid"><fgColor rgb="FF1A365D"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill fillType="none"/></fill>
+<fill><patternFill fillType="gray125"/></fill>
+<fill><patternFill fillType="solid"><fgColor rgb="FF1A365D"/><bgColor indexed="64"/></patternFill></fill>
   </fills>
   <borders count="1">
-    <border><left/><right/><top/><bottom/></border>
+<border><left/><right/><top/><bottom/></border>
   </borders>
   <cellStyleXfs count="1">
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
   </cellStyleXfs>
   <cellXfs count="2">
-    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-    <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
   </cellXfs>
 </styleSheet>""".trimIndent().toByteArray(StandardCharsets.UTF_8)
-                    )
-                    zip.closeEntry()
+                )
+                zip.closeEntry()
 
-                    // 6. xl/worksheets/sheet1.xml
-                    zip.putNextEntry(ZipEntry("xl/worksheets/sheet1.xml"))
-                    val sheetBuilder = StringBuilder()
-                    sheetBuilder.append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+                // 6. xl/worksheets/sheet1.xml
+                zip.putNextEntry(ZipEntry("xl/worksheets/sheet1.xml"))
+                val sheetBuilder = StringBuilder()
+                sheetBuilder.append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
   <cols>
-    <col min="1" max="1" width="18" customWidth="1"/>
-    <col min="2" max="2" width="10" customWidth="1"/>
-    <col min="3" max="3" width="10" customWidth="1"/>
-    <col min="4" max="4" width="18" customWidth="1"/>
-    <col min="5" max="5" width="20" customWidth="1"/>
-    <col min="6" max="6" width="45" customWidth="1"/>
-    <col min="7" max="7" width="18" customWidth="1"/>
-    <col min="8" max="8" width="12" customWidth="1"/>
-    <col min="9" max="9" width="25" customWidth="1"/>
-    <col min="10" max="10" width="16" customWidth="1"/>
-    <col min="11" max="11" width="30" customWidth="1"/>
+<col min="1" max="1" width="18" customWidth="1"/>
+<col min="2" max="2" width="10" customWidth="1"/>
+<col min="3" max="3" width="10" customWidth="1"/>
+<col min="4" max="4" width="18" customWidth="1"/>
+<col min="5" max="5" width="20" customWidth="1"/>
+<col min="6" max="6" width="45" customWidth="1"/>
+<col min="7" max="7" width="18" customWidth="1"/>
+<col min="8" max="8" width="12" customWidth="1"/>
+<col min="9" max="9" width="25" customWidth="1"/>
+<col min="10" max="10" width="16" customWidth="1"/>
+<col min="11" max="11" width="30" customWidth="1"/>
   </cols>
   <sheetData>
 """)
 
-                    // Header Row (row 1, style 1)
-                    val headers = listOf(
-                        "País", "Código", "Año", "Denominación", "Tipo",
-                        "Título / Motivo", "Estado en Colección", "Cantidad",
-                        "Estado de Conservación", "Valor Facial (€)", "Notas"
-                    )
-                    sheetBuilder.append("    <row r=\"1\" ht=\"24\" customHeight=\"1\">\n")
-                    headers.forEachIndexed { colIdx, header ->
-                        val colLetter = getColLetter(colIdx)
-                        sheetBuilder.append("      <c r=\"${colLetter}1\" t=\"inlineStr\" s=\"1\"><is><t>${xmlEscape(header)}</t></is></c>\n")
-                    }
+                // Header Row (row 1, style 1)
+                val headers = listOf(
+                    "País", "Código", "Año", "Denominación", "Tipo",
+                    "Título / Motivo", "Estado en Colección", "Cantidad",
+                    "Estado de Conservación", "Valor Facial (€)", "Notas"
+                )
+                sheetBuilder.append("    <row r=\"1\" ht=\"24\" customHeight=\"1\">\n")
+                headers.forEachIndexed { colIdx, header ->
+                    val colLetter = getColLetter(colIdx)
+                    sheetBuilder.append("      <c r=\"${colLetter}1\" t=\"inlineStr\" s=\"1\"><is><t>${xmlEscape(header)}</t></is></c>\n")
+                }
+                sheetBuilder.append("    </row>\n")
+
+                // Data Rows
+                items.forEachIndexed { index, item ->
+                    val rowIndex = index + 2
+                    val coin = item.catalogCoin
+                    val typeStr = if (coin.isCommemorative) "2€ Conmemorativa" else "Moneda Regular"
+                    val statusStr = item.status.label
+                    val gradeStr = item.grade.label
+
+                    sheetBuilder.append("    <row r=\"$rowIndex\">\n")
+                    sheetBuilder.append("      <c r=\"A$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(coin.countryName)}</t></is></c>\n")
+                    sheetBuilder.append("      <c r=\"B$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(coin.countryCode)}</t></is></c>\n")
+                    sheetBuilder.append("      <c r=\"C$rowIndex\"><v>${coin.year}</v></c>\n")
+                    sheetBuilder.append("      <c r=\"D$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(coin.denomination.label)}</t></is></c>\n")
+                    sheetBuilder.append("      <c r=\"E$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(typeStr)}</t></is></c>\n")
+                    sheetBuilder.append("      <c r=\"F$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(coin.title)}</t></is></c>\n")
+                    sheetBuilder.append("      <c r=\"G$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(statusStr)}</t></is></c>\n")
+                    sheetBuilder.append("      <c r=\"H$rowIndex\"><v>${item.quantity}</v></c>\n")
+                    sheetBuilder.append("      <c r=\"I$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(gradeStr)}</t></is></c>\n")
+                    sheetBuilder.append("      <c r=\"J$rowIndex\"><v>${coin.denomination.faceValue}</v></c>\n")
+                    sheetBuilder.append("      <c r=\"K$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(item.notes)}</t></is></c>\n")
                     sheetBuilder.append("    </row>\n")
+                }
 
-                    // Data Rows
-                    items.forEachIndexed { index, item ->
-                        val rowIndex = index + 2
-                        val coin = item.catalogCoin
-                        val typeStr = if (coin.isCommemorative) "2€ Conmemorativa" else "Moneda Regular"
-                        val statusStr = item.status.label
-                        val gradeStr = item.grade.label
-
-                        sheetBuilder.append("    <row r=\"$rowIndex\">\n")
-                        sheetBuilder.append("      <c r=\"A$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(coin.countryName)}</t></is></c>\n")
-                        sheetBuilder.append("      <c r=\"B$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(coin.countryCode)}</t></is></c>\n")
-                        sheetBuilder.append("      <c r=\"C$rowIndex\"><v>${coin.year}</v></c>\n")
-                        sheetBuilder.append("      <c r=\"D$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(coin.denomination.label)}</t></is></c>\n")
-                        sheetBuilder.append("      <c r=\"E$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(typeStr)}</t></is></c>\n")
-                        sheetBuilder.append("      <c r=\"F$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(coin.title)}</t></is></c>\n")
-                        sheetBuilder.append("      <c r=\"G$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(statusStr)}</t></is></c>\n")
-                        sheetBuilder.append("      <c r=\"H$rowIndex\"><v>${item.quantity}</v></c>\n")
-                        sheetBuilder.append("      <c r=\"I$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(gradeStr)}</t></is></c>\n")
-                        sheetBuilder.append("      <c r=\"J$rowIndex\"><v>${coin.denomination.faceValue}</v></c>\n")
-                        sheetBuilder.append("      <c r=\"K$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(item.notes)}</t></is></c>\n")
-                        sheetBuilder.append("    </row>\n")
-                    }
-
-                    sheetBuilder.append("""  </sheetData>
+                sheetBuilder.append("""  </sheetData>
 </worksheet>""")
 
-                    zip.write(sheetBuilder.toString().toByteArray(StandardCharsets.UTF_8))
-                    zip.closeEntry()
-                }
+                zip.write(sheetBuilder.toString().toByteArray(StandardCharsets.UTF_8))
+                zip.closeEntry()
             }
-
-            return FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                file
-            )
-        } catch (e: Exception) {
-            e.printStackTrace()
-            return null
         }
+        return file
     }
 
     fun exportCollectionToCsv(
@@ -271,7 +270,7 @@ object ExcelExporter {
     }
 
     private fun xmlEscape(input: String): String {
-        return input
+        return input.filter { it == '\t' || it == '\n' || it == '\r' || it in '\u0020'..'\uFFFD' }
             .replace("&", "&amp;")
             .replace("<", "&lt;")
             .replace(">", "&gt;")

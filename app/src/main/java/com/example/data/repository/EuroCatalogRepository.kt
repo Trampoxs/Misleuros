@@ -339,18 +339,6 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
         return list
     }
 
-    private fun normalizeTitleForDeduplication(title: String): String {
-        return title.lowercase()
-            .replace(Regex("[áàäâ]"), "a")
-            .replace(Regex("[éèëê]"), "e")
-            .replace(Regex("[íìïî]"), "i")
-            .replace(Regex("[óòöô]"), "o")
-            .replace(Regex("[úùüû]"), "u")
-            .replace(Regex("[ñ]"), "n")
-            .replace(Regex("[^a-z0-9]"), " ")
-            .replace(Regex("\\s+"), " ")
-            .trim()
-    }
 
     /**
      * Gets complete combined catalog (standard + commemorative + custom db coins)
@@ -393,10 +381,10 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
             val deduplicated = mutableListOf<CatalogCoin>()
 
             for (coin in allCoins) {
-                val titleKey = "${coin.countryCode.uppercase()}_${coin.year}_${coin.denomination.code}_${normalizeTitleForDeduplication(coin.title)}"
+                val titleKey = "${coin.countryCode.uppercase()}_${coin.year}_${coin.denomination.code}_${normalizeCatalogTitle(coin.title)}"
 
                 if (seenIds.add(coin.id)) {
-                    if (seenTitleKeys.add(titleKey)) {
+                    if (coin.id.startsWith("${coin.countryCode}_${coin.year}_2E_CUSTOM_") || seenTitleKeys.add(titleKey)) {
                         deduplicated.add(coin)
                     }
                 }
@@ -480,19 +468,20 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
 
         // 1. Remove obsolete/cancelled/duplicate DB entities that match static catalog coins
         val staticTitleKeys = staticCommemorativesCatalog.map { coin ->
-            "${coin.countryCode.uppercase()}_${coin.year}_${coin.denomination.code}_${normalizeTitleForDeduplication(coin.title)}"
+            "${coin.countryCode.uppercase()}_${coin.year}_${coin.denomination.code}_${normalizeCatalogTitle(coin.title)}"
         }.toSet()
 
         val staticIds = staticCommemorativesCatalog.map { it.id }.toSet()
 
         existingCustomCoins.forEach { dbCoin ->
             val isCancelled = cancelledList.any { it.id == dbCoin.id } ||
-                    (dbCoin.countryCode == "ES" && dbCoin.year == 2025 && normalizeTitleForDeduplication(dbCoin.title).contains("cuenca"))
-            val dbTitleKey = "${dbCoin.countryCode.uppercase()}_${dbCoin.year}_${dbCoin.denominationCode}_${normalizeTitleForDeduplication(dbCoin.title)}"
+                    (dbCoin.countryCode == "ES" && dbCoin.year == 2025 && normalizeCatalogTitle(dbCoin.title).contains("cuenca"))
+            val dbTitleKey = "${dbCoin.countryCode.uppercase()}_${dbCoin.year}_${dbCoin.denominationCode}_${normalizeCatalogTitle(dbCoin.title)}"
             val isDuplicateOfStatic = staticTitleKeys.contains(dbTitleKey) || staticIds.contains(dbCoin.id)
 
             // Remove any DB entry that is either explicitly cancelled or duplicates an official static catalog entry
-            if (isCancelled || isDuplicateOfStatic) {
+            val isUserCoin = dbCoin.id.startsWith("${dbCoin.countryCode}_${dbCoin.year}_2E_CUSTOM_")
+            if (!isUserCoin && (isCancelled || isDuplicateOfStatic)) {
                 coinDao.deleteCustomCoin(dbCoin.id)
                 if (isCancelled) {
                     val summary = cancelledList.find { it.id == dbCoin.id } ?: com.example.data.model.CatalogCoinSummary(
@@ -535,19 +524,20 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
         // Se añade por encima de todo lo anterior, sin sustituir el catálogo estático.
         val numistaAdded = mutableListOf<com.example.data.model.CatalogCoinSummary>()
         try {
-            val currentYear = java.time.Year.now().value
+            val currentYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
             val staticKeys = staticCommemorativesCatalog.map {
-                "${it.countryCode.uppercase()}_${it.year}_${normalizeTitleForDeduplication(it.title)}"
+                "${it.countryCode.uppercase()}_${it.year}_${normalizeCatalogTitle(it.title)}"
             }.toSet()
             val dbKeys = existingCustomCoins.map {
-                "${it.countryCode.uppercase()}_${it.year}_${normalizeTitleForDeduplication(it.title)}"
+                "${it.countryCode.uppercase()}_${it.year}_${normalizeCatalogTitle(it.title)}"
             }.toSet()
 
             val discovered = NumistaRepository.discoverNewCommemorativeCoins(
                 countries = countriesList,
                 fromYear = currentYear - 1,
                 toYear = currentYear + 1,
-                existingTitleKeys = staticKeys + dbKeys
+                existingTitleKeys = staticKeys + dbKeys,
+                existingIds = existingCustomCoins.map { it.id }.toSet()
             )
 
             discovered.forEach { coin ->
@@ -576,6 +566,8 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
                     )
                 )
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             android.util.Log.e("EuroCatalogRepository", "Error consultando Numista", e)
         }
@@ -683,4 +675,17 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
             isSuccess = true
         )
     }
+}
+
+internal fun normalizeCatalogTitle(title: String): String {
+    return title.lowercase()
+        .replace(Regex("[áàäâ]"), "a")
+        .replace(Regex("[éèëê]"), "e")
+        .replace(Regex("[íìïî]"), "i")
+        .replace(Regex("[óòöô]"), "o")
+        .replace(Regex("[úùüû]"), "u")
+        .replace(Regex("[ñ]"), "n")
+        .replace(Regex("[^a-z0-9]"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
 }
