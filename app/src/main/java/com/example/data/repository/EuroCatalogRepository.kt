@@ -718,4 +718,3 @@ internal fun normalizeCatalogTitle(title: String): String {
         .replace(Regex("\\s+"), " ")
         .trim()
 }
-

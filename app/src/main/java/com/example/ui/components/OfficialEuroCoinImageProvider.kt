@@ -589,4 +589,3 @@ object OfficialEuroCoinImageProvider {
 
 
 
-

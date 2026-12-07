@@ -255,4 +255,3 @@ fun StatBox(
         }
     }
 }
-

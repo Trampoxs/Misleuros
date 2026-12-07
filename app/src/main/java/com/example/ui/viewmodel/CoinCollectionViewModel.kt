@@ -416,4 +416,3 @@ class CoinCollectionViewModel(application: Application) : AndroidViewModel(appli
         }
     }
 }
-
