@@ -605,7 +605,7 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
     fun getFullAddedHistory(): List<com.example.data.model.CatalogCoinSummary> {
         return listOf(
             com.example.data.model.CatalogCoinSummary(
-                id = "ES_2025_2E_COMM_SalamancaConventodeSanEsteban",
+                id = "ES_2025_2E_COMM_SalamancaConventodeSanEst",
                 title = "España 2025 - Salamanca: Convento de San Esteban",
                 countryCode = "ES",
                 countryName = "España",
@@ -623,7 +623,7 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
                 addedDate = "24/07/2026"
             ),
             com.example.data.model.CatalogCoinSummary(
-                id = "ES_2026_2E_COMM_Articulo49delaConstitucion",
+                id = "ES_2026_2E_COMM_Artculo49delaConstitucin",
                 title = "España 2026 - Artículo 49 de la Constitución",
                 countryCode = "ES",
                 countryName = "España",
