@@ -17,7 +17,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -30,16 +29,22 @@ import com.example.data.model.EuroCountry
 @Composable
 fun AddCustomCoinDialog(
     countries: List<EuroCountry>,
+    initialCountryCode: String? = null,
     onDismiss: () -> Unit,
     onAddCoin: (countryCode: String, year: Int, title: String, description: String, mintage: String) -> Unit
 ) {
-    var selectedCountry by remember { mutableStateOf(countries.firstOrNull() ?: EuroCountry("ES", "España", "🇪🇸", 1999)) }
-    var yearText by remember { mutableStateOf("2025") }
+    var selectedCountry by remember(countries, initialCountryCode) {
+        mutableStateOf(countries.firstOrNull { it.code == initialCountryCode } ?: countries.firstOrNull()
+            ?: EuroCountry("ES", "España", "🇪🇸", 1999))
+    }
+    var yearText by remember { mutableStateOf(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR).toString()) }
     var titleText by remember { mutableStateOf("") }
     var descText by remember { mutableStateOf("") }
     var mintageText by remember { mutableStateOf("") }
 
     var expandedCountryMenu by remember { mutableStateOf(false) }
+    val year = yearText.toIntOrNull()
+    val validYear = year != null && year in selectedCountry.euroStartYear..(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + 10)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -91,6 +96,10 @@ fun AddCustomCoinDialog(
                     value = yearText,
                     onValueChange = { yearText = it.filter { ch -> ch.isDigit() }.take(4) },
                     label = { Text("Año de emisión") },
+                    isError = yearText.isNotEmpty() && !validYear,
+                    supportingText = if (yearText.isNotEmpty() && !validYear) {
+                        { Text("Introduce un año desde ${selectedCountry.euroStartYear} hasta ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + 10}.") }
+                    } else null,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -125,13 +134,12 @@ fun AddCustomCoinDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val yr = yearText.toIntOrNull() ?: 2025
-                    if (titleText.isNotBlank()) {
-                        onAddCoin(selectedCountry.code, yr, titleText, descText, mintageText)
+                    if (validYear && titleText.isNotBlank()) {
+                        onAddCoin(selectedCountry.code, year!!, titleText, descText, mintageText)
                         onDismiss()
                     }
                 },
-                enabled = titleText.isNotBlank()
+                enabled = validYear && titleText.isNotBlank()
             ) {
                 Text("Guardar Moneda")
             }
@@ -143,3 +151,4 @@ fun AddCustomCoinDialog(
         }
     )
 }
+

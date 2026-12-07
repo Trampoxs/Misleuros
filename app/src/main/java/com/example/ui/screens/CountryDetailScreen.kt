@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -57,6 +58,7 @@ import com.example.data.model.CoinItemUiState
 import com.example.data.viewmodel.CoinCollectionViewModel
 import com.example.ui.components.CoinCard
 import com.example.ui.components.CoinDetailBottomSheet
+import com.example.ui.components.AddCustomCoinDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,9 +73,11 @@ fun CountryDetailScreen(
     LaunchedEffect(countryCode) {
         viewModel.selectedCountryCode.value = countryCode
         if (viewModel.selectedYear.value == null) {
-            viewModel.selectedYear.value = 2025
+            viewModel.selectedYear.value = viewModel.repository.latestCatalogYear
         }
         viewModel.searchQuery.value = ""
+        viewModel.selectedStatusFilter.value = null
+        viewModel.selectedTypeFilter.value = "ALL"
     }
 
     val coins by viewModel.filteredCoinItems.collectAsState()
@@ -83,6 +87,7 @@ fun CountryDetailScreen(
 
     var activeDetailItem by remember { mutableStateOf<CoinItemUiState?>(null) }
     var showSummaryModal by remember { mutableStateOf(false) }
+    var showAddCoinDialog by remember { mutableStateOf(false) }
 
     val countryStats = remember(stats, countryCode) {
         stats.countryProgressList.find { it.country.code == countryCode }
@@ -90,7 +95,7 @@ fun CountryDetailScreen(
 
     val ownedCount = countryStats?.ownedCoins ?: 0
     val totalCount = countryStats?.totalCoins ?: 0
-    val pendingCount = totalCount - ownedCount
+    val pendingCount = countryStats?.missingCoins ?: 0
 
     val primaryHeaderBg = MaterialTheme.colorScheme.primary
     val yearBarBg = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
@@ -149,6 +154,13 @@ fun CountryDetailScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { showAddCoinDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = "Añadir moneda conmemorativa",
+                            tint = Color.White
+                        )
+                    }
                     IconButton(
                         onClick = { viewModel.exportExcel(context, country?.name) }
                     ) {
@@ -301,7 +313,7 @@ fun CountryDetailScreen(
                 }
 
                 val startYr = country?.euroStartYear ?: 1999
-                for (yr in 2026 downTo startYr) {
+                for (yr in viewModel.repository.latestCatalogYear downTo startYr) {
                     val isSelected = selectedYear == yr
                     Box(
                         modifier = Modifier
@@ -355,6 +367,15 @@ fun CountryDetailScreen(
     }
 
     // Detail Modal Sheet
+    if (showAddCoinDialog) {
+        AddCustomCoinDialog(
+            countries = viewModel.repository.countriesList,
+            initialCountryCode = countryCode,
+            onDismiss = { showAddCoinDialog = false },
+            onAddCoin = viewModel::addCustomCoin
+        )
+    }
+
     activeDetailItem?.let { item ->
         CoinDetailBottomSheet(
             item = item,
@@ -410,3 +431,4 @@ fun CountryDetailScreen(
         }
     }
 }
+

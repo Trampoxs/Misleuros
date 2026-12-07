@@ -171,9 +171,9 @@ object ExcelExporter {
                     sheetBuilder.append("      <c r=\"E$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(typeStr)}</t></is></c>\n")
                     sheetBuilder.append("      <c r=\"F$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(coin.title)}</t></is></c>\n")
                     sheetBuilder.append("      <c r=\"G$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(statusStr)}</t></is></c>\n")
-                    sheetBuilder.append("      <c r=\"H$rowIndex\"><v>${item.quantity}</v></c>\n")
+                    sheetBuilder.append("      <c r=\"H$rowIndex\"><v>${if (item.status == com.example.data.model.CollectionStatus.OWNED) item.quantity.coerceAtLeast(1) else 0}</v></c>\n")
                     sheetBuilder.append("      <c r=\"I$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(gradeStr)}</t></is></c>\n")
-                    sheetBuilder.append("      <c r=\"J$rowIndex\"><v>${coin.denomination.faceValue}</v></c>\n")
+                    sheetBuilder.append("      <c r=\"J$rowIndex\"><v>${coin.denomination.faceValue * if (item.status == com.example.data.model.CollectionStatus.OWNED) item.quantity.coerceAtLeast(1) else 0}</v></c>\n")
                     sheetBuilder.append("      <c r=\"K$rowIndex\" t=\"inlineStr\"><is><t>${xmlEscape(item.notes)}</t></is></c>\n")
                     sheetBuilder.append("    </row>\n")
                 }
@@ -288,4 +288,5 @@ object ExcelExporter {
         return colName
     }
 }
+
 

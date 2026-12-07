@@ -164,10 +164,26 @@ object OfficialEuroCoinImageProvider {
                 tLower.contains("presidencia") || tLower.contains("consejo de la ue") || tLower.contains("consejo ue") -> "https://en.numista.com/catalogue/photos/espagne/64b80addb40a17.88280484-180.jpg"
                 tLower.contains("sevilla") || tLower.contains("alcázar") || tLower.contains("alcazar") || tLower.contains("archivo de indias") -> "https://en.numista.com/catalogue/photos/espagne/66b319ca777b08.11740383-180.jpg"
                 tLower.contains("policía") || tLower.contains("policia") || tLower.contains("cuerpo nacional") -> "https://en.numista.com/catalogue/photos/espagne/66b31a0a01dd66.38691439-180.jpg"
-                tLower.contains("paisaje") || tLower.contains("luz") || tLower.contains("prado") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2025/Spain_540x540.jpg"
-                tLower.contains("poblet") -> null // TODO: falta URL de imagen real verificada para esta moneda
-                tLower.contains("constitución") || tLower.contains("constitucion") || tLower.contains("artículo 49") || tLower.contains("articulo 49") || tLower.contains("discapacidad") -> null // TODO: falta URL de imagen real verificada para esta moneda
+                tLower.contains("salamanca") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2025/IMG_0159_540x540.jpg"
+                tLower.contains("poblet") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Spain_01_resize540p.jpg"
+                tLower.contains("constitución") || tLower.contains("constitucion") || tLower.contains("artículo 49") || tLower.contains("articulo 49") || tLower.contains("discapacidad") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Spain_02_resize540p.jpg"
                 else -> null
+            }
+        }
+
+        if (year == 2026) {
+            when (country) {
+                "EE" -> return "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Estonia_resize540p.jpg"
+                "BE" -> return "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Belgium_resize540p.jpg"
+                "FI" -> return "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Finland_resize540p.jpg"
+                "MT" -> return if (tLower.contains("valletta") || tLower.contains("valeta")) "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Malta_01_resize540p.jpg" else "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Malta_02_resize540p.jpg"
+                "SK" -> return if (tLower.contains("tren")) "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Slovakia_02_resize540p.jpg" else "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Slovakia_01_resize540p.jpg"
+                "SI" -> return "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Slovenia_resize540p.jpg"
+                "PT" -> return "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Portugal_resize540p.jpg"
+                "CY" -> return "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Cyprus_resize540p.jpg"
+                "LT" -> return "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Lithuania_resize540p.jpg"
+                "MC" -> return "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Monaco_resize540p.jpg"
+                "LU" -> return if (tLower.contains("guillaume") || tLower.contains("duque")) "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Luxembourg_01_resize540p.jpg" else "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Luxembourg_02_resize540p.jpg"
             }
         }
 
@@ -184,6 +200,8 @@ object OfficialEuroCoinImageProvider {
                 tLower.contains("dresde") || tLower.contains("zwinger") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2016/comm_2016_germany.jpg"
                 tLower.contains("charlottenburg") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2018/comm_2018_Germany_berlin.jpg"
                 tLower.contains("schmidt") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2018/comm_2018_germany_anniversary.jpg"
+                tLower.contains("bremen") || tLower.contains("klimahaus") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Germany_01_resize540p.jpg"
+                tLower.contains("adenauer") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Germany_02_resize540p.jpg"
                 tLower.contains("caída") || tLower.contains("berlín") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2019/comm_2019_de_30anniv_fallBerlinwall.jpg"
                 tLower.contains("bundesrat") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2019/comm_2019_de_70anniv_Bundesrat.jpg"
                 tLower.contains("sanssouci") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2020/comm_2020_de_brandenburg.jpg"
@@ -205,7 +223,10 @@ object OfficialEuroCoinImageProvider {
                 tLower.contains("médica") || tLower.contains("investigación") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2020/comm_2020_fr_medical_research.jpg"
                 tLower.contains("unicef") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2021/comm_2021_fr_unicef.jpg"
                 tLower.contains("chirac") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2022/FR-chirac.jpg"
-                tLower.contains("olímpicos") || tLower.contains("jjoo") || tLower.contains("notre-dame") || tLower.contains("notre dame") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2024/2024_comm_France1.JPG"
+                year == 2025 && (tLower.contains("notre-dame") || tLower.contains("notre dame")) -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2025/France.jpg"
+                year == 2026 && tLower.contains("principito") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/France_01_resize540p.jpg"
+                year == 2026 && tLower.contains("marina") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/France_02_resize540p.jpg"
+                tLower.contains("olímpicos") || tLower.contains("jjoo") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2024/2024_comm_France1.JPG"
                 else -> null
             }
         }
@@ -226,6 +247,8 @@ object OfficialEuroCoinImageProvider {
                 tLower.contains("grazie") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2021/comm_2021_it_grazie.jpg"
                 tLower.contains("falcone") || tLower.contains("borsellino") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2022/IT-borsellino.jpg"
                 tLower.contains("policía") || tLower.contains("policia") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2022/2022_1comm_Italy-polizia_540x540.jpg"
+                year == 2026 && tLower.contains("francisco") -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Italy_01_resize540p.jpg"
+                year == 2026 && (tLower.contains("collodi") || tLower.contains("pinocho")) -> "https://www.ecb.europa.eu/euro/coins/comm/html/comm_2026/Italy_02_resize540p.jpg"
                 else -> null
             }
         }
@@ -562,6 +585,7 @@ object OfficialEuroCoinImageProvider {
         }
     }
 }
+
 
 
 

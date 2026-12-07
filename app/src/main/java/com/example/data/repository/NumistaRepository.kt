@@ -144,10 +144,12 @@ object NumistaRepository {
     }
 
     suspend fun preFetchImagesForCoins(coins: List<CatalogCoin>) = withContext(Dispatchers.IO) {
-        val uncachedCoins = coins.filter { coin ->
+        val uncachedCoins = coins.distinctBy { coin ->
+            "${coin.countryCode}_${coin.year}_${coin.title.trim()}"
+        }.filter { coin ->
             val cacheKey = "${coin.countryCode}_${coin.year}_${coin.title.trim()}"
             !memoryCache.containsKey(cacheKey)
-        }.take(30)
+        }
 
         uncachedCoins.chunked(5).forEach { chunk ->
             chunk.map { coin ->
@@ -454,4 +456,5 @@ object NumistaRepository {
         }
     }
 }
+
 

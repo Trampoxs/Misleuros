@@ -119,7 +119,7 @@ fun StatsScreen(
                     StatBox(
                         title = "Valor Facial",
                         value = "${String.format("%.2f", stats.totalFaceValue)} €",
-                        subtitle = "total acumulado",
+                        subtitle = "de ${String.format("%.2f", stats.totalCatalogFaceValue)} € en el catálogo",
                         icon = Icons.Filled.Euro,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f)
@@ -255,3 +255,4 @@ fun StatBox(
         }
     }
 }
+

@@ -30,6 +30,7 @@ data class CountryProgress(
     val totalCoins: Int,
     val ownedCoins: Int,
     val ownedFaceValue: Double,
+    val missingCoins: Int,
     val percentage: Float
 )
 
@@ -39,6 +40,7 @@ data class CollectionStats(
     val totalWishlistCount: Int = 0,
     val totalMissingCount: Int = 0,
     val totalFaceValue: Double = 0.0,
+    val totalCatalogFaceValue: Double = 0.0,
     val completionPercentage: Float = 0f,
     val countryProgressList: List<CountryProgress> = emptyList()
 )
@@ -108,6 +110,7 @@ class CoinCollectionViewModel(application: Application) : AndroidViewModel(appli
         val wishlistCount = items.count { it.status == CollectionStatus.WISHLIST }
         val missingCount = items.count { it.status == CollectionStatus.MISSING }
         val totalValue = ownedItems.sumOf { (if (it.quantity > 0) it.quantity else 1) * it.catalogCoin.denomination.faceValue }
+        val catalogValue = items.sumOf { it.catalogCoin.denomination.faceValue }
         val pct = if (totalCount > 0) (ownedCount.toFloat() / totalCount.toFloat()) * 100f else 0f
 
         val countryProgressList = countries.map { country ->
@@ -123,6 +126,7 @@ class CoinCollectionViewModel(application: Application) : AndroidViewModel(appli
                 totalCoins = cTotal,
                 ownedCoins = cOwned,
                 ownedFaceValue = cValue,
+                missingCoins = countryItems.count { it.status == CollectionStatus.MISSING },
                 percentage = cPct
             )
         }.sortedByDescending { it.percentage }
@@ -133,6 +137,7 @@ class CoinCollectionViewModel(application: Application) : AndroidViewModel(appli
             totalWishlistCount = wishlistCount,
             totalMissingCount = missingCount,
             totalFaceValue = totalValue,
+            totalCatalogFaceValue = catalogValue,
             completionPercentage = pct,
             countryProgressList = countryProgressList
         )
@@ -181,7 +186,17 @@ class CoinCollectionViewModel(application: Application) : AndroidViewModel(appli
 
     init {
         viewModelScope.launch {
-            filteredCoinItems.collect { items ->
+            combine(allCoinItemsState, selectedCountryCode, selectedYear) { items, countryCode, year ->
+                items.filter { item ->
+                    countryCode == null || item.catalogCoin.countryCode.equals(countryCode, ignoreCase = true)
+                }.take(30) + items.filter { item ->
+                    countryCode != null &&
+                        item.catalogCoin.countryCode.equals(countryCode, ignoreCase = true) &&
+                        year != null &&
+                        item.catalogCoin.year == year &&
+                        item !in items.take(30)
+                }
+            }.collect { items ->
                 if (items.isNotEmpty()) {
                     com.example.data.repository.NumistaRepository.preFetchImagesForCoins(items.map { it.catalogCoin })
                 }
@@ -241,16 +256,18 @@ class CoinCollectionViewModel(application: Application) : AndroidViewModel(appli
     fun markAllFilteredAsOwned() {
         viewModelScope.launch {
             val currentFiltered = filteredCoinItems.value
-            currentFiltered.forEach { item ->
-                coinDao.upsertCoinStatus(
-                    CoinCollectionEntity(
-                        coinCatalogId = item.catalogCoin.id,
-                        status = CollectionStatus.OWNED.name,
-                        quantity = if (item.quantity > 0) item.quantity else 1,
-                        grade = item.grade.name,
-                        notes = item.notes
+            db.withTransaction {
+                currentFiltered.forEach { item ->
+                    coinDao.upsertCoinStatus(
+                        CoinCollectionEntity(
+                            coinCatalogId = item.catalogCoin.id,
+                            status = CollectionStatus.OWNED.name,
+                            quantity = if (item.quantity > 0) item.quantity else 1,
+                            grade = item.grade.name,
+                            notes = item.notes
+                        )
                     )
-                )
+                }
             }
         }
     }
@@ -258,16 +275,18 @@ class CoinCollectionViewModel(application: Application) : AndroidViewModel(appli
     fun unmarkAllFiltered() {
         viewModelScope.launch {
             val currentFiltered = filteredCoinItems.value
-            currentFiltered.forEach { item ->
-                coinDao.upsertCoinStatus(
-                    CoinCollectionEntity(
-                        coinCatalogId = item.catalogCoin.id,
-                        status = CollectionStatus.MISSING.name,
-                        quantity = 0,
-                        grade = item.grade.name,
-                        notes = item.notes
+            db.withTransaction {
+                currentFiltered.forEach { item ->
+                    coinDao.upsertCoinStatus(
+                        CoinCollectionEntity(
+                            coinCatalogId = item.catalogCoin.id,
+                            status = CollectionStatus.MISSING.name,
+                            quantity = 0,
+                            grade = item.grade.name,
+                            notes = item.notes
+                        )
                     )
-                )
+                }
             }
         }
     }
@@ -301,7 +320,12 @@ class CoinCollectionViewModel(application: Application) : AndroidViewModel(appli
     ) {
         viewModelScope.launch {
             val country = repository.getCountryByCode(countryCode) ?: repository.countriesList.first()
+            val cleanTitle = title.trim()
+            if (cleanTitle.isEmpty() || year !in country.euroStartYear..repository.latestCatalogYear + 10) return@launch
             val id = "${country.code}_${year}_2E_CUSTOM_${System.currentTimeMillis()}"
+            selectedCountryCode.value = country.code
+            selectedYear.value = year
+            searchQuery.value = ""
 
             repository.addCustomCoin(
                 CustomCatalogCoinEntity(
@@ -310,8 +334,8 @@ class CoinCollectionViewModel(application: Application) : AndroidViewModel(appli
                     countryName = country.name,
                     year = year,
                     denominationCode = "2€_COMM",
-                    title = title,
-                    description = description,
+                    title = cleanTitle,
+                    description = description.trim(),
                     isCommemorative = true,
                     mintageInfo = mintage
                 )
@@ -392,3 +416,4 @@ class CoinCollectionViewModel(application: Application) : AndroidViewModel(appli
         }
     }
 }
+

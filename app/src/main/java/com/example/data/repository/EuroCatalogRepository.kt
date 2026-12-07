@@ -48,6 +48,8 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
     }
 
     private var maxCatalogYear: Int = 2026
+    val latestCatalogYear: Int
+        get() = maxCatalogYear
 
     /**
      * Generates standard circulation coins for all years from country start year up to current year.
@@ -181,7 +183,7 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
             }
         }
 
-        val euCountries2022 = euCountries2015 + listOf("HR", "AD", "MC", "SM", "VA").filter { getCountryByCode(it) != null }
+        val euCountries2022 = euCountries2015
         euCountries2022.forEach { code ->
             val country = getCountryByCode(code)
             if (country != null) {
@@ -210,10 +212,22 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
         addComm("ES", "España", 2023, "Ciudad Vieja de Cáceres", "Patrimonio de la Humanidad UNESCO")
         addComm("ES", "España", 2023, "Presidencia Española del Consejo de la UE", "Presidencia de la UE")
         addComm("ES", "España", 2024, "Catedral, Alcázar y Archivo de Indias (Sevilla)", "Patrimonio de la Humanidad UNESCO")
-        addComm("ES", "España", 2024, "200 Años del Cuerpo Nacional de Policía", "Servicio a la Sociedad")
-        addComm("ES", "España", 2025, "Paisaje de la Luz (Madrid)", "Patrimonio Mundial UNESCO - Paseo del Prado y Buen Retiro", "1.500.000 piezas")
-        addComm("ES", "España", 2026, "Monasterio de Poblet", "Serie Patrimonio de la Humanidad UNESCO", "1.500.000 piezas")
+        addComm("ES", "España", 2024, "200º aniversario de la Policía Nacional", "ESPAÑA - POLICÍA NACIONAL 1824-2024")
+        addComm("ES", "España", 2025, "Salamanca: Convento de San Esteban", "Patrimonio Mundial de la UNESCO", "2.000.000 monedas")
+        addComm("ES", "España", 2026, "Monasterio de Poblet", "Patrimonio Mundial de la UNESCO", "1.500.000 monedas")
         addComm("ES", "España", 2026, "Artículo 49 de la Constitución", "Moneda de la Discapacidad e Inclusión", "1.500.000 piezas")
+        addComm("EE", "Estonia", 2026, "Sipsik, personaje de la literatura infantil estonia", "Muñeca de trapo protagonista de la literatura infantil", "1.000.000 monedas")
+        addComm("BE", "Bélgica", 2026, "100º aniversario de la compañía ferroviaria nacional", "Centenario de NMBS/SNCB", "132.000 monedas")
+        addComm("FI", "Finlandia", 2026, "100º aniversario de la radiotelevisión Yle", "Centenario de la empresa pública finlandesa de radiodifusión", "204.000 monedas")
+        addComm("MT", "Malta", 2026, "La ciudad amurallada de La Valeta", "Serie de ciudades amuralladas maltesas", "149.000 monedas")
+        addComm("SK", "Eslovaquia", 2026, "50º aniversario de la victoria de Checoslovaquia en la Eurocopa", "Campeonato Europeo de Fútbol de 1976", "1.000.000 monedas")
+        addComm("SK", "Eslovaquia", 2026, "Trenčín, Capital Europea de la Cultura", "Castillo de Trenčín y Capital Europea de la Cultura", "1.000.000 monedas")
+        addComm("MT", "Malta", 2026, "Il-kelb tal-fenek", "Perro faraón, raza propia de Malta", "143.000 monedas")
+        addComm("SI", "Eslovenia", 2026, "150º aniversario del nacimiento de Ivan Cankar", "Escritor esloveno", "1.000.000 monedas")
+        addComm("LU", "Luxemburgo", 2026, "40º aniversario del Premio Carlomagno al pueblo luxemburgués", "Premio Carlomagno de 1986", "200.000 monedas")
+        addComm("LU", "Luxemburgo", 2026, "45º cumpleaños y ascenso al trono del gran duque Guillaume", "Gran Duque de Luxemburgo", "200.000 monedas")
+        addComm("LT", "Lituania", 2026, "Independencia energética de Lituania", "Energía y conexiones energéticas", "500.000 monedas")
+        addComm("CY", "Chipre", 2026, "Presidencia chipriota del Consejo de la UE", "Presidencia del Consejo de la Unión Europea", "275.000 monedas")
 
         // --- ALEMANIA (Serie Bundesländer & Destacados) ---
         addComm("DE", "Alemania", 2006, "Holstentor de Lübeck (Schleswig-Holstein)", "Serie Estados Federados")
@@ -243,8 +257,8 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
         addComm("DE", "Alemania", 2024, "175º Aniv. de la Constitución de Paulskirche", "Democracia alemana")
         addComm("DE", "Alemania", 2025, "Saarschleife en Mettlach (Saarland)", "Serie II Bundesländer")
         addComm("DE", "Alemania", 2025, "35º Aniv. Reunificación Alemana (1990-2025)", "Reunificación de Alemania")
-        addComm("DE", "Alemania", 2026, "Catedral de Spira (Rheinland-Pfalz)", "Serie II Bundesländer - Speyerer Dom")
-        addComm("DE", "Alemania", 2026, "Centenario de la Aviación Alemana", "Homenaje a Otto Lilienthal")
+        addComm("DE", "Alemania", 2026, "Bremen: Klimahaus Bremerhaven", "Serie II Bundesländer")
+        addComm("DE", "Alemania", 2026, "150º aniversario de Konrad Adenauer", "Unidad, Justicia y Libertad")
 
         // --- FRANCIA ---
         addComm("FR", "Francia", 2008, "Presidencia Francesa de la UE", "Consejo de la Unión Europea")
@@ -265,10 +279,9 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
         addComm("FR", "Francia", 2023, "Copa Mundial de Rugby Francia 2023", "World Rugby Cup")
         addComm("FR", "Francia", 2024, "Juegos Olímpicos de París 2024 - Hércules y Lucha", "JJOO París 2024")
         addComm("FR", "Francia", 2024, "Llama Olímpica de París 2024", "Antorcha Olímpica")
-        addComm("FR", "Francia", 2025, "Reapertura de la Catedral de Notre-Dame", "Homenaje al Patrimonio Histórico de París")
-        addComm("FR", "Francia", 2025, "75º Aniversario Declaración Schuman", "Construcción de la Unión Europea")
-        addComm("FR", "Francia", 2026, "Centenario Claude Monet", "Pintor Impresionista Francés")
-        addComm("FR", "Francia", 2026, "100º Aniversario del Tour de Francia", "Ciclismo e Historia Deportiva")
+        addComm("FR", "Francia", 2025, "Reapertura de la Catedral de Notre-Dame", "Homenaje al Patrimonio Histórico de París", "20.000.000 monedas")
+        addComm("FR", "Francia", 2026, "80º aniversario de El Principito", "Obra de Antoine de Saint-Exupéry")
+        addComm("FR", "Francia", 2026, "400 años de la Marina Nacional francesa", "Aniversario de la Marina Nacional")
 
         // --- ITALIA ---
         addComm("IT", "Italia", 2004, "50º Aniv. Programa Mundial de Alimentos (PMA)", "FAO y PMA")
@@ -295,21 +308,19 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
         addComm("IT", "Italia", 2023, "100º Aniversario Fuerza Aérea Italiana", "Aeronautica Militare")
         addComm("IT", "Italia", 2024, "250º Aniv. Guardia di Finanza", "Cuerpo Policial de Finanzas")
         addComm("IT", "Italia", 2025, "Jubileo 2025 en Roma - Peregrinos de la Esperanza", "Año Santo Jubilar 2025")
-        addComm("IT", "Italia", 2025, "80º Aniversario de la Liberación de Italia", "Paz y Libertad")
-        addComm("IT", "Italia", 2026, "Juegos Olímpicos de Invierno Milano-Cortina 2026", "Juegos Olímpicos de Invierno")
-        addComm("IT", "Italia", 2026, "250º Aniv. Teatro alla Scala de Milán", "Ópera y Cultura Italiana")
+        addComm("IT", "Italia", 2025, "Amerigo Vespucci: gira mundial 2023-2025", "Buque escuela de la Marina italiana", "3.000.000 monedas")
+        addComm("IT", "Italia", 2026, "San Francisco de Asís 1226-2026", "800º aniversario de su fallecimiento")
+        addComm("IT", "Italia", 2026, "200º aniversario de Carlo Collodi", "Creador de Pinocho")
 
         // --- PORTUGAL ---
-        addComm("PT", "Portugal", 2025, "50º Aniv. Asamblea Constituyente Portuguesa", "Democracia y Constitución de 1975")
-        addComm("PT", "Portugal", 2026, "50º Aniv. Constitución Portuguesa de 1976", "Derechos y Libertades Fundamentales")
+        addComm("PT", "Portugal", 2025, "Desarrollo sostenible", "Objetivos de desarrollo sostenible de la Agenda 2030", "500.000 monedas")
+        addComm("PT", "Portugal", 2025, "16º World Scout Moot", "Encuentro mundial del movimiento scout celebrado en Portugal", "500.000 monedas")
+        addComm("PT", "Portugal", 2026, "100 años de Rotarians en Portugal", "Centenario de Rotary en Portugal", "500.000 monedas")
 
         // --- BÉLGICA ---
-        addComm("BE", "Bélgica", 2025, "200º Aniversario del Ferrocarril Belga", "Innovación y Transporte")
-        addComm("BE", "Bélgica", 2026, "Centenario Surrealismo - René Magritte", "Arte Moderno Belga")
-
-        // --- PAÍSES BAJOS ---
-        addComm("NL", "Países Bajos", 2025, "750º Aniversario de la Ciudad de Ámsterdam", "Capital Neerlandesa")
-        addComm("NL", "Países Bajos", 2026, "Erasmo de Rotterdam y el Humanismo", "Filosofía Europea")
+        addComm("BE", "Bélgica", 2025, "Lotería Nacional de Bélgica", "Fortuna y buena suerte", "1.000.000 monedas")
+        addComm("BE", "Bélgica", 2025, "Circuito de Spa-Francorchamps", "Circuito automovilístico belga", "155.000 monedas")
+        addComm("BE", "Bélgica", 2026, "100º aniversario de la compañía ferroviaria nacional", "Centenario de NMBS/SNCB", "132.000 monedas")
 
         // --- MÓNACO, SAN MARINO, VATICANO (Joyas Numismáticas) ---
         addComm("MC", "Mónaco", 2007, "25º Aniv. Muerte de la Princesa Grace Kelly", "Mónaco Rara Grace Kelly")
@@ -317,24 +328,20 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
         addComm("MC", "Mónaco", 2015, "800º Aniversario del Castillo de Mónaco", "Palacio Grimaldi")
         addComm("MC", "Mónaco", 2017, "200º Aniversario de la Compañía de los Carabineros", "Grimaldi Guard")
         addComm("MC", "Mónaco", 2021, "10º Aniv. Boda Real Alberto II y Charlene", "Príncipe de Mónaco")
-        addComm("MC", "Mónaco", 2025, "Centenario Nacimiento del Príncipe Raniero III", "Historia de la Dinastía Grimaldi")
-        addComm("MC", "Mónaco", 2026, "Centenario del Gran Premio de Mónaco", "Automovilismo Histórico")
+        addComm("MC", "Mónaco", 2025, "Conde de Carladès", "Título tradicional del segundo en la línea sucesoria")
+        addComm("MC", "Mónaco", 2026, "Ducado de Valentinois", "Feudo concedido al príncipe Honoré II en 1642", "15.000 monedas")
 
         addComm("SM", "San Marino", 2004, "Bartolomeo Borghesi", "Numismático y Arqueólogo")
         addComm("SM", "San Marino", 2005, "Año Internacional de la Física (Galileo)", "Ciencia")
         addComm("SM", "San Marino", 2014, "90º Muerte de Giacomo Puccini", "Compositor de Ópera")
-        addComm("SM", "San Marino", 2025, "500º Aniversario de la Imprenta Sanmarinesa", "Patrimonio Cultural Numismático")
-        addComm("SM", "San Marino", 2026, "400º Aniv. Biblioteca Estatal de San Marino", "Cultura e Historia")
-
+        addComm("SM", "San Marino", 2025, "550º aniversario del nacimiento de Miguel Ángel", "Detalle de Cleopatra dibujado por Miguel Ángel")
         addComm("VA", "Vaticano", 2004, "75º Aniv. Fundación del Estado de la Ciudad del Vaticano", "Pacto de Letrán")
         addComm("VA", "Vaticano", 2005, "XX Jornada Mundial de la Juventud (Colonia)", "JMJ 2005")
         addComm("VA", "Vaticano", 2013, "Sede Vacante MM13", "Elección Papal")
         addComm("VA", "Vaticano", 2016, "Año Santo de la Misericordia (Papa Francisco)", "Jubileo Extraordinario")
         addComm("VA", "Vaticano", 2025, "Jubileo Ordinario 2025", "Ciudad del Vaticano - Puerta Santa")
-        addComm("VA", "Vaticano", 2026, "500º Aniv. Guardia Suiza Pontificia", "Historia y Tradición del Vaticano")
 
         // --- EMISIÓN CONJUNTA EUROZONE ---
-        addComm("EU", "Europa / UE", 2026, "Emisión Conjunta Conmemorativa Eurozone 2026", "Integración Monetaria Europea")
 
         return list
     }
@@ -465,6 +472,19 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
 
         val existingCustomCoins = coinDao.getAllCustomCoins().first()
         val newlyRemovedList = mutableListOf<com.example.data.model.CatalogCoinSummary>()
+        val retiredCatalogIds = setOf(
+            "ES_2025_2E_COMM_PaisajedeLuzMadrid",
+            "PT_2025_2E_COMM_50AnivAsambleaConstituyen",
+            "FR_2025_2E_COMM_75AniversarioDeclaracinSc",
+            "IT_2025_2E_COMM_80AniversariodelaLiberaci",
+            "BE_2025_2E_COMM_200AniversariodelFerrocar",
+            "BE_2026_2E_COMM_CentenarioSurrealismoRenM",
+            "NL_2025_2E_COMM_750AniversariodelaCiudadd",
+            "NL_2026_2E_COMM_200aniversariodelaBibliot",
+            "MC_2026_2E_COMM_CentenariodeRainieroIII",
+            "SM_2026_2E_COMM_AniversariodelaBiblioteca",
+            "VA_2026_2E_COMM_Emisin2026"
+        )
 
         // 1. Remove obsolete/cancelled/duplicate DB entities that match static catalog coins
         val staticTitleKeys = staticCommemorativesCatalog.map { coin ->
@@ -474,7 +494,7 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
         val staticIds = staticCommemorativesCatalog.map { it.id }.toSet()
 
         existingCustomCoins.forEach { dbCoin ->
-            val isCancelled = cancelledList.any { it.id == dbCoin.id } ||
+            val isCancelled = dbCoin.id in retiredCatalogIds || cancelledList.any { it.id == dbCoin.id } ||
                     (dbCoin.countryCode == "ES" && dbCoin.year == 2025 && normalizeCatalogTitle(dbCoin.title).contains("cuenca"))
             val dbTitleKey = "${dbCoin.countryCode.uppercase()}_${dbCoin.year}_${dbCoin.denominationCode}_${normalizeCatalogTitle(dbCoin.title)}"
             val isDuplicateOfStatic = staticTitleKeys.contains(dbTitleKey) || staticIds.contains(dbCoin.id)
@@ -585,8 +605,8 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
     fun getFullAddedHistory(): List<com.example.data.model.CatalogCoinSummary> {
         return listOf(
             com.example.data.model.CatalogCoinSummary(
-                id = "ES_2025_2E_COMM_PaisajedeLuzMadrid",
-                title = "España 2025 - Paisaje de la Luz (Madrid)",
+                id = "ES_2025_2E_COMM_SalamancaConventodeSanEsteban",
+                title = "España 2025 - Salamanca: Convento de San Esteban",
                 countryCode = "ES",
                 countryName = "España",
                 year = 2025,
@@ -617,6 +637,15 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
     fun getFullCancelledHistory(): List<com.example.data.model.CatalogCoinSummary> {
         return listOf(
             com.example.data.model.CatalogCoinSummary(
+                id = "ES_2025_2E_COMM_PaisajedeLuzMadrid",
+                title = "España 2025 - Tema incorrecto Paisaje de la Luz (Madrid)",
+                countryCode = "ES",
+                countryName = "España",
+                year = 2025,
+                denomination = "2€ Conmemorativa",
+                reason = "Corregida por la emisión oficial de Salamanca: Convento de San Esteban"
+            ),
+            com.example.data.model.CatalogCoinSummary(
                 id = "OFFICIAL_ES_2025_CUENCA",
                 title = "2€ Conm. Ciudad Histórica de Cuenca (Asignación Errónea 2025)",
                 countryCode = "ES",
@@ -641,7 +670,7 @@ class EuroCatalogRepository(private val coinDao: CoinCollectionDao) {
                 countryName = "España",
                 year = 2026,
                 denomination = "2€ Conmemorativa",
-                reason = "Sustituida por las emisiones oficiales Monasterio de Poblet y Artículo 49 de la Constitución"
+                reason = "Sustituida por las emisiones oficiales españolas de 2026: Monasterio de Poblet y reforma del artículo 49"
             ),
             com.example.data.model.CatalogCoinSummary(
                 id = "PROVISIONAL_MC_2025_GP",
@@ -689,3 +718,4 @@ internal fun normalizeCatalogTitle(title: String): String {
         .replace(Regex("\\s+"), " ")
         .trim()
 }
+
